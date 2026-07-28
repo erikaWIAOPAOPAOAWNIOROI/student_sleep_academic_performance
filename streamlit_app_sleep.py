@@ -89,7 +89,9 @@ if st.button("Predict Academic Impact"):
             '2. What is your gender?',
             '14. How would you describe your stress levels related to academic workload?',
             '6. How would you rate the overall quality of your sleep?',
-            '8. How often do you feel fatigued during the day, affecting your ability to study or attend classes?'
+            '8. How often do you feel fatigued during the day, affecting your ability to study or attend classes?',
+            '12. How often do you consume caffeine (coffee, energy drinks) to stay awake or alert?'
+
         ]
     )
 
