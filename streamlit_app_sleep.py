@@ -1,73 +1,111 @@
 import joblib
 import streamlit as st
-import numpy as np
 import pandas as pd
-
-## Load trained model
-model = joblib.load("sleep_dt_model.pkl")
-
-## Streamlit app
-st.title("HDB Resale Price Prediction")
-
-## Define the input options
-towns = ['Bedok', 'Punggol', 'Tampines']
-flat_types = ['2 ROOM', '3 ROOM', '4 ROOM', '5 ROOM']
-storey_ranges = ['01 TO 03', '04 TO 06', '07 TO 09']
+import numpy as np
 
 
-## User inputs
-town_selected = st.selectbox("Select Town", towns)
-flat_type_selected = st.selectbox("Select Flat Type", flat_types)
-storey_range_selected = st.selectbox("Select Storey", storey_ranges)
-floor_area_selected = st.slider("Select Floor Area (sqm)", 
-                                min_value=30, 
-                                max_value=200, 
-                                value=70)
+# Load trained classification model
+model = joblib.load("sleep_rf_model.pkl")
 
-## Predict button
-if st.button("Predict HDB price"):
+# Streamlit app
+st.title("Impact of Sleep on Academics")
 
-    ## Create dict for input features
-    input_data = {
-        'town': town_selected,
-        'flat_type': flat_type_selected,
-        'storey_range': storey_range_selected,
-        'floor_area': floor_area_selected
-    }
+# Input options
+# Replace these options with the actual categories used in your dataset
+year_of_study = ['First year', 'Second year', 'Third year', 'Graduate student']
+gender = ['Male', 'Female']
 
-    ## Convert input data to a DataFrame
+# User inputs
+year_selected = st.selectbox(
+    "Select Year of Study",
+    year_of_study
+)
+
+gender_selected = st.selectbox(
+    "Select Gender",
+    gender
+)
+
+# Example sleep-related inputs
+difficulty_sleep = st.selectbox(
+    "How would you describe your stress levels related to academic workload?",
+    [
+        "No stress",
+        "Low stress",
+        "High stress",
+        "Extremely high stress",
+    ]
+)
+
+sleep_quality = st.selectbox(
+    "How would you rate your sleep quality?",
+    [
+        "Very poor",
+        "Poor",
+        "Average",
+        "Good",
+        "Very good"
+    ]
+)
+
+fatigue = st.selectbox(
+    "How often do you feel fatigued during the day, affecting your ability to study or attend classes?",
+    [
+        "Rarely",
+        "Sometimes",
+        "Often",
+        "Always"
+    ]
+)
+
+caffeine = st.selectbox(
+    "How often do you consume caffeine(coffee/energy drinks) to stay alert?",
+    [
+        "Rarely (1-2 times a week)",
+        "Sometimes (3-4 times a week)",
+        "Often (5-6 times a week)",
+        "Every day"
+    ]
+)
+
+# Predict button
+if st.button("Predict Academic Impact"):
+
+    # Create DataFrame using the same feature names
     df_input = pd.DataFrame({
-        'town': [town_selected],
-        'flat_type': [flat_type_selected],
-        'storey_range': [storey_range_selected],
-        'floor_area': [floor_area_selected]
+        '1. What is your year of study?': [year_selected],
+        '2. What is your gender?': [gender_selected],
+        '14. How would you describe your stress levels related to academic workload?': [difficulty_sleep],
+        '6. How would you rate the overall quality of your sleep?': [sleep_quality],
+        '8. How often do you feel fatigued during the day, affecting your ability to study or attend classes?' : [fatigue],
+        '12. How often do you consume caffeine (coffee, energy drinks) to stay awake or alert?' : [caffeine],
     })
 
-    ## One-hot encoding
-    df_input = pd.get_dummies(df_input, 
-                              columns = ['town', 'flat_type', 'storey_range']
-                             )
-    
-    # df_input = df_input.to_numpy()
+    # One-hot encode categorical variables
+    df_input = pd.get_dummies(
+        df_input,
+        columns=[
+            '1. What is your year of study?',
+            '2. What is your gender?',
+            '14. How would you describe your stress levels related to academic workload?',
+            '6. How would you rate the overall quality of your sleep?',
+            '8. How often do you feel fatigued during the day, affecting your ability to study or attend classes?'
+        ]
+    )
 
-    df_input = df_input.reindex(columns = model.feature_names_in_,
-                                fill_value=0)
+    # Match the same columns used during model training
+    df_input = df_input.reindex(
+        columns=model.feature_names_in_,
+        fill_value=0
+    )
 
+    # Make classification prediction
+    prediction = model.predict(df_input)[0]
 
+    # Display predicted class
+    st.success(
+        f"Predicted Academic Impact: {prediction}"
+    )
 
-    ## Predict
-    y_unseen_pred = model.predict(df_input)[0]
-    st.success(f"Predicted Resale Price: ${y_unseen_pred:,.2f}")
-
-## Page design
-st.markdown(
-    f"""
-    <style>
-    .stApp {{
-        background: url("https://www.shutterstock.com/shutterstock/videos/1025418011/thumb/1.jpg");
-        background-size: cover
-    }}
-    </style>
-    """,
-    unsafe_allow_html=True
-)
+with st.sidebar:
+    st.header("Enter details")
